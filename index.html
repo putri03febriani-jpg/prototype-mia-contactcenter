@@ -1,0 +1,1797 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MIA - Monitoring Interaction Agent</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --chili-red: #D2143A;
+      --chili-dark: #9A0F2A;
+      --chili-light: #FFF0F2;
+      --dark-surface: #1E1E24;
+      --bg-light: #F8F9FA;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: var(--bg-light);
+      color: #333;
+      overflow-x: hidden;
+    }
+
+    /* Login Page Styling */
+    #login-page {
+      background: linear-gradient(135deg, var(--chili-dark) 0%, var(--chili-red) 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .login-card {
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+      padding: 3rem;
+      width: 100%;
+      max-width: 460px;
+    }
+    .btn-chili {
+      background-color: var(--chili-red);
+      color: white;
+      border: none;
+      font-weight: 600;
+      transition: all 0.3s ease;
+    }
+    .btn-chili:hover {
+      background-color: var(--chili-dark);
+      color: white;
+      transform: translateY(-2px);
+    }
+
+    /* Layout Utama */
+    .sidebar {
+      background-color: white;
+      border-right: 1px solid #E5E5E5;
+      min-height: 100vh;
+      position: fixed;
+      width: 260px;
+      z-index: 100;
+      transition: all 0.3s ease;
+    }
+    .main-content {
+      margin-left: 260px;
+      padding: 2rem;
+      transition: all 0.3s ease;
+    }
+
+    .nav-link-custom {
+      display: flex;
+      align-items: center;
+      padding: 0.8rem 1.2rem;
+      color: #666;
+      border-radius: 8px;
+      margin: 0.2rem 1rem;
+      font-weight: 600;
+      text-decoration: none;
+      transition: all 0.2s;
+    }
+    .nav-link-custom:hover {
+      background-color: var(--chili-light);
+      color: var(--chili-red);
+    }
+    .nav-link-custom.active {
+      background-color: var(--chili-red);
+      color: white;
+    }
+    .nav-link-custom i {
+      margin-right: 10px;
+      width: 20px;
+    }
+
+    /* Cards */
+    .overview-card {
+      border: none;
+      border-radius: 12px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.04);
+      background: white;
+      transition: transform 0.2s;
+    }
+    .overview-card:hover {
+      transform: translateY(-3px);
+    }
+
+    /* Badge Custom */
+    .badge-success-custom {
+      background-color: #D1E7DD;
+      color: #0F5132;
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-weight: bold;
+    }
+    .badge-danger-custom {
+      background-color: #F8D7DA;
+      color: #842029;
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-weight: bold;
+    }
+
+    /* Responsif HP */
+    @media (max-width: 991.98px) {
+      .sidebar {
+        margin-left: -260px;
+      }
+      .sidebar.active {
+        margin-left: 0;
+      }
+      .main-content {
+        margin-left: 0;
+        padding: 1rem;
+      }
+      .main-content.active {
+        margin-left: 260px;
+      }
+    }
+
+    .loading-overlay {
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(255,255,255,0.85);
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Custom 5 columns layout untuk desktop */
+    @media (min-width: 1200px) {
+      .col-xl-2-5 {
+        flex: 0 0 20%;
+        max-width: 20%;
+      }
+    }
+
+    /* Transisi halus perpindahan tab */
+    .tab-pane-custom {
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 0.28s ease, transform 0.28s ease;
+    }
+    .tab-pane-custom.tab-active {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Tabel interaktif */
+    th.sortable {
+      cursor: pointer;
+      user-select: none;
+      white-space: nowrap;
+    }
+    th.sortable:hover {
+      background-color: #33333d;
+    }
+    .sort-icon {
+      font-size: 0.65rem;
+      margin-left: 4px;
+      opacity: 0.4;
+    }
+    #table-agent-data thead th {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+    }
+    #table-agent-data tbody tr {
+      transition: background-color 0.15s ease;
+    }
+
+    /* Watermark mockup */
+    .watermark-fixed {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) rotate(-28deg);
+      font-size: 2rem;
+      font-weight: 700;
+      color: rgba(210, 20, 58, 0.08);
+      white-space: nowrap;
+      pointer-events: none;
+      user-select: none;
+      z-index: 1050;
+      letter-spacing: 1px;
+    }
+    @media (max-width: 768px) {
+      .watermark-fixed { font-size: 1rem; }
+    }
+
+    /* Status badge Pengajuan Anulir */
+    .badge-status-pending { background-color: #FFF3CD; color: #664D03; padding: 5px 10px; border-radius: 6px; font-weight: bold; }
+    .badge-status-approved { background-color: #D1E7DD; color: #0F5132; padding: 5px 10px; border-radius: 6px; font-weight: bold; }
+    .badge-status-declined { background-color: #F8D7DA; color: #842029; padding: 5px 10px; border-radius: 6px; font-weight: bold; }
+  </style>
+</head>
+<body>
+
+  <div id="loading" class="loading-overlay d-none">
+    <div class="text-center">
+      <div class="spinner-border text-danger shadow-sm" role="status" style="width: 3.5rem; height: 3.5rem;"></div>
+      <p class="mt-3 fw-bold text-danger fs-5" id="loading-text">Memuat Data MIA... 0%</p>
+      <div class="progress mx-auto mt-2" style="width: 200px; height: 6px;">
+        <div id="loading-bar" class="progress-bar bg-danger progress-bar-striped progress-bar-animated" style="width: 0%"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="login-page">
+    <div class="login-card text-center">
+      <div class="mb-4">
+        <i class="fa-solid fa-shield-halved" style="color: var(--chili-red); font-size: 5.5rem;"></i>
+        <h1 class="fw-bold mt-3 mb-0" style="font-size: 2.8rem; letter-spacing: 2px;">M I A</h1>
+        <small class="text-muted fs-6">Monitoring Interaction Agent</small>
+      </div>
+      <div id="login-alert" class="alert alert-danger d-none"></div>
+      <form id="form-login" onsubmit="handleLogin(event)">
+        <div class="form-floating mb-3 text-start">
+          <input type="text" class="form-control" id="username" placeholder="Username" required>
+          <label for="username">Username</label>
+        </div>
+        <div class="form-floating mb-4 text-start">
+          <input type="password" class="form-control" id="password" placeholder="Password" required>
+          <label filter="password">Password</label>
+        </div>
+        <button type="submit" class="btn btn-chili w-100 py-2.5">LOGIN</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="app-container" class="d-none">
+    <div class="watermark-fixed">Mockup Monitoring Quality Agent (MIA) by DK</div>
+
+    <div class="sidebar" id="sidebar">
+      <div class="p-4 text-center border-bottom">
+        <h4 class="fw-bold text-danger mb-0"><i class="fa-solid fa-fire me-2"></i>Dashboard MIA</h4>
+        <span class="badge bg-secondary mt-1" id="user-role-badge">View</span>
+      </div>
+      <div class="mt-4">
+        <a href="#" class="nav-link-custom active" onclick="switchTab('tab-dashboard', this)">
+          <i class="fa-solid fa-chart-line"></i> Dashboard
+        </a>
+        <a href="#" class="nav-link-custom" onclick="switchTab('tab-agent', this)">
+          <i class="fa-solid fa-users-gear"></i> Quality Agent
+        </a>
+        <a href="#" class="nav-link-custom" onclick="switchTab('tab-anulir', this)">
+          <i class="fa-solid fa-file-circle-check"></i> List Pengajuan Anulir
+        </a>
+        <hr class="mx-3">
+        <a href="#" class="nav-link-custom text-danger" onclick="handleLogout()">
+          <i class="fa-solid fa-right-from-bracket"></i> Logout
+        </a>
+      </div>
+    </div>
+
+    <div class="main-content" id="main-content">
+
+      <div class="d-lg-none d-flex justify-content-between align-items-center mb-4 bg-white p-3 rounded shadow-sm">
+        <h5 class="fw-bold mb-0 text-danger">MIA Dashboard</h5>
+        <button class="btn btn-outline-danger" onclick="toggleSidebar()"><i class="fa-solid fa-bars"></i></button>
+      </div>
+
+      <div class="d-none d-lg-flex flex-column align-items-end mb-2 lh-1">
+        <span style="color: var(--chili-red); font-size: 2rem; font-weight: 800; letter-spacing: -0.5px;">Telkomsel</span>
+        <span style="color: var(--chili-red); font-size: 0.62rem; font-weight: 600; margin-top: 3px;">by Telkom Indonesia</span>
+      </div>
+
+      <div id="tab-dashboard" class="tab-pane-custom tab-active">
+        <h3 class="fw-bold mb-4 text-dark">Monitoring Interaction Agent (MIA)</h3>
+
+        <div class="card card-body shadow-sm border-0 mb-4 bg-white">
+          <h6 class="fw-bold mb-3 text-muted"><i class="fa-solid fa-filter me-2"></i>Filter Data MIA</h6>
+          <div class="row g-3">
+            <div class="col-6 col-md-2">
+              <label class="form-label small fw-bold">Bulan</label>
+              <select id="f-db-bulan" class="form-select select-sm"></select>
+            </div>
+            <div class="col-6 col-md-2">
+              <label class="form-label small fw-bold">Tahun</label>
+              <select id="f-db-tahun" class="form-select select-sm"></select>
+            </div>
+            <div class="col-6 col-md-2">
+              <label class="form-label small fw-bold">Channel</label>
+              <select id="f-db-channel" class="form-select select-sm"><option value="">Semua</option></select>
+            </div>
+            <div class="col-6 col-md-2">
+              <label class="form-label small fw-bold">Peak</label>
+              <select id="f-db-peak" class="form-select select-sm"><option value="">Semua</option></select>
+            </div>
+            <div class="col-6 col-md-2">
+              <label class="form-label small fw-bold">SPV</label>
+              <select id="f-db-spv" class="form-select select-sm"><option value="">Semua</option></select>
+            </div>
+            <div class="col-6 col-md-2">
+              <label class="form-label small fw-bold">TL</label>
+              <select id="f-db-tl" class="form-select select-sm"><option value="">Semua</option></select>
+            </div>
+          </div>
+          <div class="d-flex justify-content-end gap-2 mt-3">
+            <button class="btn btn-chili btn-sm px-4" onclick="applyDashboardFilters()">Cari</button>
+            <button class="btn btn-secondary btn-sm px-4" onclick="resetFilters('dashboard')">Reset</button>
+          </div>
+        </div>
+
+        <h5 class="fw-bold text-muted mb-3">Overview ASK</h5>
+        <div class="row g-3 mb-4">
+          <div class="col-6 col-md-4 col-xl-2-5">
+            <div class="overview-card p-3 text-center border-start border-danger border-4 h-100 bg-white">
+              <small class="text-muted fw-bold d-block mb-1">TOTAL SAMPLE</small>
+              <h2 class="fw-bold my-2 text-dark" id="v-total-sample">0</h2>
+            </div>
+          </div>
+          <div class="col-6 col-md-4 col-xl-2-5">
+            <div class="overview-card p-3 text-center border-start border-success border-4 h-100 bg-white">
+              <small class="text-muted fw-bold d-block mb-1">TOTAL OK (%)</small>
+              <h2 class="fw-bold m-0 text-success" id="v-ok-pct">0%</h2>
+              <div id="v-ok-top5" class="mt-2 text-start"></div>
+            </div>
+          </div>
+          <div class="col-6 col-md-4 col-xl-2-5">
+            <div class="overview-card p-3 text-center border-start border-warning border-4 h-100 bg-white">
+              <small class="text-muted fw-bold d-block mb-1">ATTITUDE</small>
+              <h2 class="fw-bold m-0 text-warning" id="v-att-pct">0%</h2>
+              <div id="v-att-top5" class="mt-2 text-start"></div>
+            </div>
+          </div>
+          <div class="col-6 col-md-6 col-xl-2-5">
+            <div class="overview-card p-3 text-center border-start border-primary border-4 h-100 bg-white">
+              <small class="text-muted fw-bold d-block mb-1">SKILL</small>
+              <h2 class="fw-bold m-0 text-primary" id="v-skill-pct">0%</h2>
+              <div id="v-skill-top5" class="mt-2 text-start"></div>
+            </div>
+          </div>
+          <div class="col-6 col-md-6 col-xl-2-5">
+            <div class="overview-card p-3 text-center border-start border-info border-4 h-100 bg-white">
+              <small class="text-muted fw-bold d-block mb-1">KNOWLEDGE</small>
+              <h2 class="fw-bold m-0 text-info" id="v-know-pct">0%</h2>
+              <div id="v-know-top5" class="mt-2 text-start"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="row g-3 mb-4">
+          <div class="col-12 col-lg-6">
+            <div class="card p-3 border-0 shadow-sm bg-white">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="fw-bold text-dark mb-0">Trend Quality Monthly Mobile & Fixed</h6>
+                <button class="btn btn-sm btn-outline-secondary" onclick="downloadChartPNG(chart1, 'Trend_Quality_Monthly_Mobile_Fixed')" title="Unduh PNG"><i class="fa-solid fa-download"></i></button>
+              </div>
+              <div style="height: 250px;"><canvas id="chartMonthly"></canvas></div>
+            </div>
+          </div>
+          <div class="col-12 col-lg-6">
+            <div class="card p-3 border-0 shadow-sm bg-white">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="fw-bold text-dark mb-0">Trend Quality Peakly Mobile & Fixed</h6>
+                <button class="btn btn-sm btn-outline-secondary" onclick="downloadChartPNG(chart2, 'Trend_Quality_Peakly_Mobile_Fixed')" title="Unduh PNG"><i class="fa-solid fa-download"></i></button>
+              </div>
+              <div style="height: 250px;"><canvas id="chartPeakly"></canvas></div>
+            </div>
+          </div>
+          <div class="col-12 col-lg-6">
+            <div class="card p-3 border-0 shadow-sm bg-white">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="fw-bold text-dark mb-0">Trend Quality Daily Mobile</h6>
+                <button class="btn btn-sm btn-outline-secondary" onclick="downloadChartPNG(chart3, 'Trend_Quality_Daily_Mobile')" title="Unduh PNG"><i class="fa-solid fa-download"></i></button>
+              </div>
+              <div style="height: 250px;"><canvas id="chartPeakMobile"></canvas></div>
+            </div>
+          </div>
+          <div class="col-12 col-lg-6">
+            <div class="card p-3 border-0 shadow-sm bg-white">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="fw-bold text-dark mb-0">Trend Quality Daily Fixed</h6>
+                <button class="btn btn-sm btn-outline-secondary" onclick="downloadChartPNG(chart4, 'Trend_Quality_Daily_Fixed')" title="Unduh PNG"><i class="fa-solid fa-download"></i></button>
+              </div>
+              <div style="height: 250px;"><canvas id="chartPeakFixed"></canvas></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="row g-3 mb-4">
+          <div class="col-12 col-md-6 col-lg-4">
+            <div class="card p-3 border-0 shadow-sm bg-white" id="card-spv-qm" style="height: 400px; overflow-y: auto;">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="fw-bold text-dark mb-0">Pencapaian QM Per SPV</h6>
+                <button class="btn btn-sm btn-outline-secondary no-print" onclick="downloadSectionPNG('card-spv-qm', 'Pencapaian_QM_Per_SPV')" title="Unduh PNG"><i class="fa-solid fa-download"></i></button>
+              </div>
+              <div class="mb-2">
+                <select id="sort-spv-qm" class="form-select form-select-sm" onchange="renderPencapaianSPV()">
+                  <option value="default">Urutan Asli</option>
+                  <option value="highest">Nilai Tertinggi</option>
+                  <option value="lowest">Nilai Terendah</option>
+                  <option value="az">Nama A-Z</option>
+                </select>
+              </div>
+              <div id="list-spv-qm"></div>
+            </div>
+          </div>
+          <div class="col-12 col-md-6 col-lg-4">
+            <div class="card p-3 border-0 shadow-sm bg-white" id="card-tl-qm" style="height: 400px; display: flex; flex-direction: column;">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="fw-bold text-dark mb-0">Pencapaian QM Per TL</h6>
+                <button class="btn btn-sm btn-outline-secondary no-print" onclick="downloadSectionPNG('card-tl-qm', 'Pencapaian_QM_Per_TL')" title="Unduh PNG"><i class="fa-solid fa-download"></i></button>
+              </div>
+              <div class="d-flex align-items-center gap-2 mb-2">
+                <select id="sort-tl-qm" class="form-select form-select-sm" style="width: 150px;" onchange="renderPencapaianTL()">
+                  <option value="default">Urutan Asli</option>
+                  <option value="highest">Nilai Tertinggi</option>
+                  <option value="lowest">Nilai Terendah</option>
+                  <option value="az">Nama A-Z</option>
+                </select>
+                <input type="text" id="search-tl-mini" class="form-control form-control-sm" placeholder="Cari TL..." onkeyup="filterTLMini()">
+              </div>
+              <div id="list-tl-qm" style="flex-grow: 1; overflow-y: auto;"></div>
+            </div>
+          </div>
+          <div class="col-12 col-lg-4">
+            <div class="card p-3 border-0 shadow-sm bg-white" id="card-top10-ask" style="height: 400px; overflow-y: auto;">
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="fw-bold text-dark mb-0">TOP 10 ASK (Problem Detil)</h6>
+                <button class="btn btn-sm btn-outline-secondary no-print" onclick="downloadSectionPNG('card-top10-ask', 'Top10_ASK')" title="Unduh PNG"><i class="fa-solid fa-download"></i></button>
+              </div>
+              <ul class="nav nav-tabs" id="askTab" role="tablist">
+                <li class="nav-item"><button class="nav-link active py-1 small" data-bs-toggle="tab" data-bs-target="#top-att">Attitude</button></li>
+                <li class="nav-item"><button class="nav-link py-1 small" data-bs-toggle="tab" data-bs-target="#top-skill">Skill</button></li>
+                <li class="nav-item"><button class="nav-link py-1 small" data-bs-toggle="tab" data-bs-target="#top-know">Knowledge</button></li>
+              </ul>
+              <div class="tab-content mt-2">
+                <div class="tab-pane fade show active" id="top-att"></div>
+                <div class="tab-pane fade" id="top-skill"></div>
+                <div class="tab-pane fade" id="top-know"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+
+      <div id="tab-agent" class="tab-pane-custom d-none">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+          <h3 class="fw-bold mb-0 text-dark">Data Quality Agent</h3>
+          <button class="btn btn-chili btn-sm d-none" id="btn-open-qa-input" onclick="openQaInputModal()">
+            <i class="fa-solid fa-plus me-1"></i> Input Penilaian QA
+          </button>
+        </div>
+
+        <div class="card card-body shadow-sm border-0 mb-4 bg-white">
+          <h6 class="fw-bold mb-3 text-muted"><i class="fa-solid fa-magnifying-glass me-2"></i>Pencarian & Filter Agen</h6>
+          <div class="row g-3">
+            <div class="col-12 col-md-3">
+              <label class="form-label small fw-bold">Search Record ID</label>
+              <input type="text" id="f-ag-recordid" class="form-control" placeholder="Cari Record ID...">
+            </div>
+            <div class="col-12 col-md-3">
+              <label class="form-label small fw-bold">Search NIK CSDM</label>
+              <input type="text" id="f-ag-nik" class="form-control" placeholder="Input NIK Agen...">
+            </div>
+            <div class="col-6 col-md-2">
+              <label class="form-label small fw-bold">Month</label>
+              <select id="f-ag-bulan" class="form-select"></select>
+            </div>
+            <div class="col-6 col-md-2">
+              <label class="form-label small fw-bold">Nama SPV</label>
+              <select id="f-ag-spv" class="form-select"><option value="">Semua</option></select>
+            </div>
+            <div class="col-12 col-md-3">
+              <label class="form-label small fw-bold">Nama TL</label>
+              <input type="text" id="f-ag-tl" class="form-control" list="tl-namelist" placeholder="Cari nama TL...">
+              <datalist id="tl-namelist"></datalist>
+            </div>
+            <div class="col-6 col-md-2">
+              <label class="form-label small fw-bold">Peak</label>
+              <select id="f-ag-peak" class="form-select"><option value="">Semua</option></select>
+            </div>
+          </div>
+          <div class="d-flex justify-content-end gap-2 mt-3">
+            <button class="btn btn-chili btn-sm px-4" onclick="applyAgentFilters()">Cari</button>
+            <button class="btn btn-secondary btn-sm px-4" onclick="resetFilters('agent')">Reset</button>
+          </div>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h5 class="fw-bold text-muted mb-0">Penilaian Quality Agent (ASK) QA Score</h5>
+          <div class="d-flex gap-2">
+            <button class="btn btn-success btn-sm" onclick="downloadAgentXLSX()"><i class="fa-solid fa-file-excel me-1"></i> Download Excel</button>
+          </div>
+        </div>
+
+        <div class="table-responsive bg-white rounded shadow-sm p-2" id="agent-table-wrapper" style="height: calc(100vh - 400px); min-height: 420px;">
+          <table class="table table-hover table-striped align-middle small" id="table-agent-data">
+            <thead class="table-dark">
+              <tr>
+                <th class="sortable" onclick="sortAgentTable('recordId')">Record ID <i class="fa-solid fa-sort sort-icon" data-key="recordId"></i></th>
+                <th class="sortable" onclick="sortAgentTable('tanggalPenilaian')">Tgl Penilaian <i class="fa-solid fa-sort sort-icon" data-key="tanggalPenilaian"></i></th>
+                <th class="sortable" onclick="sortAgentTable('nik')">SIAD/NIK <i class="fa-solid fa-sort sort-icon" data-key="nik"></i></th>
+                <th class="sortable" onclick="sortAgentTable('agentName')">Nama Agent <i class="fa-solid fa-sort sort-icon" data-key="agentName"></i></th>
+                <th class="sortable" onclick="sortAgentTable('tl')">Nama TL <i class="fa-solid fa-sort sort-icon" data-key="tl"></i></th>
+                <th class="sortable" onclick="sortAgentTable('spv')">Nama SPV <i class="fa-solid fa-sort sort-icon" data-key="spv"></i></th>
+                <th class="sortable" onclick="sortAgentTable('parameter')">Parameter <i class="fa-solid fa-sort sort-icon" data-key="parameter"></i></th>
+                <th>Detil Masalah</th>
+                <th class="sortable" onclick="sortAgentTable('attitudeScore')">Attitude <i class="fa-solid fa-sort sort-icon" data-key="attitudeScore"></i></th>
+                <th class="sortable" onclick="sortAgentTable('skillScore')">Skill <i class="fa-solid fa-sort sort-icon" data-key="skillScore"></i></th>
+                <th class="sortable" onclick="sortAgentTable('knowledgeScore')">Knowledge <i class="fa-solid fa-sort sort-icon" data-key="knowledgeScore"></i></th>
+                <th class="sortable" onclick="sortAgentTable('qaScore')">QA Score <i class="fa-solid fa-sort sort-icon" data-key="qaScore"></i></th>
+                <th>Rekomendasi</th>
+                <th>MSISDN</th>
+                <th>No Pelanggan</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="agent-table-body">
+              </tbody>
+          </table>
+        </div>
+        <div class="d-flex justify-content-between align-items-center mt-2 bg-white p-2 rounded shadow-sm">
+          <small class="text-muted" id="ag-pagination-info">Menampilkan 0 dari 0 data</small>
+          <div class="btn-group">
+            <button class="btn btn-sm btn-outline-secondary" onclick="changeAgentPage(-1)"><i class="fa-solid fa-chevron-left"></i> Prev</button>
+            <button class="btn btn-sm btn-outline-secondary" onclick="changeAgentPage(1)">Next <i class="fa-solid fa-chevron-right"></i></button>
+          </div>
+        </div>
+      </div>
+
+      <div id="tab-anulir" class="tab-pane-custom d-none">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+          <h3 class="fw-bold mb-0 text-dark">List Pengajuan Anulir</h3>
+          <button class="btn btn-outline-secondary btn-sm" id="btn-refresh-anulir" onclick="refreshAnulirData()">
+            <i class="fa-solid fa-rotate me-1"></i> Refresh
+          </button>
+        </div>
+
+        <div class="card card-body shadow-sm border-0 mb-3 bg-white">
+          <label class="form-label small fw-bold">Search Record ID</label>
+          <input type="text" id="f-anulir-search" class="form-control" placeholder="Cari berdasarkan Record ID..." oninput="renderAnulirTable()">
+        </div>
+
+        <div class="table-responsive bg-white rounded shadow-sm p-2" style="max-height: 70vh;">
+          <table class="table table-hover table-striped align-middle small">
+            <thead class="table-dark">
+              <tr>
+                <th>Record ID</th>
+                <th>Nama Agent</th>
+                <th>Nama TL</th>
+                <th>Nama SPV</th>
+                <th>Hasil Validasi TL</th>
+                <th>Tindak Lanjut</th>
+                <th>Evidence</th>
+                <th>Status</th>
+                <th>Disubmit Oleh</th>
+                <th>Waktu Submit</th>
+                <th>Diproses Oleh</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="anulir-table-body">
+              </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- MODAL PENGAJUAN ANULIR -->
+    <div class="modal fade" id="replyModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title fw-bold" id="replyModalTitle">Pengajuan Anulir</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body">
+            <input type="hidden" id="reply-record-id">
+            <div class="mb-3">
+              <label class="form-label fw-bold small">1. Hasil Validasi TL</label>
+              <textarea class="form-control" id="reply-validasi-tl" rows="3" placeholder="Tulis hasil validasi TL di sini..."></textarea>
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-bold small">2. Tindak Lanjut Perbaikan / Improvement</label>
+              <textarea class="form-control" id="reply-tindak-lanjut" rows="3" placeholder="Tulis tindak lanjut perbaikan / improvement di sini..."></textarea>
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-bold small">3. Evidence Coaching (Upload Gambar)</label>
+              <input type="file" class="form-control" id="reply-evidence-file" accept="image/*">
+              <img id="reply-evidence-preview" src="" class="img-fluid mt-2 rounded border d-none" style="max-height: 260px;">
+            </div>
+            <div id="reply-meta-info" class="small text-muted fst-italic d-none"></div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Tutup</button>
+            <button type="button" class="btn btn-chili" id="reply-submit-btn" onclick="submitReplyForm()">Submit</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL INPUT PENILAIAN QA (khusus admin) -->
+    <div class="modal fade" id="qaInputModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title fw-bold">Input Penilaian QA Baru</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body">
+            <div class="row g-3">
+              <div class="col-6">
+                <label class="form-label small fw-bold">Tanggal Penilaian *</label>
+                <input type="date" class="form-control" id="qa-tanggal">
+              </div>
+              <div class="col-6">
+                <label class="form-label small fw-bold">Record ID (kosongkan untuk auto)</label>
+                <input type="text" class="form-control" id="qa-record-id" placeholder="Otomatis kalau dikosongkan">
+              </div>
+              <div class="col-6">
+                <label class="form-label small fw-bold">Nama Agent *</label>
+                <input type="text" class="form-control" id="qa-agent-name">
+              </div>
+              <div class="col-6">
+                <label class="form-label small fw-bold">SIAD/NIK *</label>
+                <input type="text" class="form-control" id="qa-nik">
+              </div>
+              <div class="col-6">
+                <label class="form-label small fw-bold">Nama TL</label>
+                <input type="text" class="form-control" id="qa-tl" list="tl-namelist">
+              </div>
+              <div class="col-6">
+                <label class="form-label small fw-bold">Nama SPV</label>
+                <input type="text" class="form-control" id="qa-spv" list="qa-spv-list">
+                <datalist id="qa-spv-list"></datalist>
+              </div>
+              <div class="col-6">
+                <label class="form-label small fw-bold">Channel</label>
+                <select class="form-select" id="qa-channel">
+                  <option value="">Pilih Channel</option>
+                  <option value="Mobile">Mobile</option>
+                  <option value="Fixed">Fixed</option>
+                </select>
+              </div>
+              <div class="col-6">
+                <label class="form-label small fw-bold">Peak</label>
+                <select class="form-select" id="qa-peak">
+                  <option value="">Pilih Peak</option>
+                  <option value="Peak 1">Peak 1</option>
+                  <option value="Peak 2">Peak 2</option>
+                  <option value="Peak 3">Peak 3</option>
+                  <option value="Peak 4">Peak 4</option>
+                </select>
+              </div>
+              <div class="col-6">
+                <label class="form-label small fw-bold">Parameter *</label>
+                <select class="form-select" id="qa-parameter">
+                  <option value="">Pilih Parameter</option>
+                  <option value="OK">OK</option>
+                  <option value="Attitude Compliance">Attitude Compliance</option>
+                  <option value="Skill Compliance">Skill Compliance</option>
+                  <option value="Knowledge Compliance">Knowledge Compliance</option>
+                </select>
+              </div>
+              <div class="col-6">
+                <label class="form-label small fw-bold">Detail Parameter (Kolom O)</label>
+                <input type="text" class="form-control" id="qa-detail-o">
+              </div>
+              <div class="col-4">
+                <label class="form-label small fw-bold">Attitude Score</label>
+                <input type="number" class="form-control" id="qa-attitude-score" value="0">
+              </div>
+              <div class="col-4">
+                <label class="form-label small fw-bold">Skill Score</label>
+                <input type="number" class="form-control" id="qa-skill-score" value="0">
+              </div>
+              <div class="col-4">
+                <label class="form-label small fw-bold">Knowledge Score</label>
+                <input type="number" class="form-control" id="qa-knowledge-score" value="0">
+              </div>
+              <div class="col-12">
+                <label class="form-label small fw-bold">QA Score *</label>
+                <input type="number" step="0.01" class="form-control" id="qa-score">
+              </div>
+              <div class="col-12">
+                <label class="form-label small fw-bold">Detil Masalah</label>
+                <textarea class="form-control" id="qa-detail-masalah" rows="2"></textarea>
+              </div>
+              <div class="col-12">
+                <label class="form-label small fw-bold">Rekomendasi</label>
+                <textarea class="form-control" id="qa-rekomendasi" rows="2"></textarea>
+              </div>
+              <div class="col-6">
+                <label class="form-label small fw-bold">MSISDN</label>
+                <input type="text" class="form-control" id="qa-msisdn">
+              </div>
+              <div class="col-6">
+                <label class="form-label small fw-bold">No Pelanggan</label>
+                <input type="text" class="form-control" id="qa-no-pelanggan">
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Tutup</button>
+            <button type="button" class="btn btn-chili" id="qa-submit-btn" onclick="submitQaInputForm()">Simpan</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+  <script>
+    let MASTER_DATA = [];
+    let FILTERED_DB_DATA = [];
+    let FILTERED_AG_DATA = [];
+    let USER_ROLE = 'view';
+    let loadingInterval;
+
+    let chart1, chart2, chart3, chart4;
+
+    let AG_SORT_KEY = null;
+    let AG_SORT_DIR = 'asc';
+    let AG_CURRENT_PAGE = 1;
+    const AG_PAGE_SIZE = 25;
+
+    let REPLY_DATA = {};
+    let currentReplyRecordId = null;
+
+    // ====== KONEKSI KE BACKEND GOOGLE APPS SCRIPT ======
+    // GANTI dengan URL Web App Apps Script Anda (Deploy > Manage deployments > Web app URL, berakhiran /exec)
+    const API_URL = 'https://script.google.com/macros/s/GANTI_DENGAN_DEPLOYMENT_ID_ANDA/exec';
+
+    // GET dipakai untuk request baca data (tidak butuh kirim payload besar)
+    async function apiGet(action, extraParams) {
+      const qs = new URLSearchParams({ action, ...(extraParams || {}) });
+      const res = await fetch(`${API_URL}?${qs.toString()}`);
+      if(!res.ok) throw new Error('HTTP ' + res.status);
+      return res.json();
+    }
+
+    // POST dipakai untuk request yang mengirim data (login, submit, approve, dll).
+    // Content-Type sengaja "text/plain" (bukan application/json) supaya browser
+    // TIDAK mengirim CORS preflight (OPTIONS) -- Apps Script Web App tidak bisa menjawab preflight.
+    async function apiPost(action, payload) {
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action, ...payload })
+      });
+      if(!res.ok) throw new Error('HTTP ' + res.status);
+      return res.json();
+    }
+
+    window.onload = function() {
+      initStaticFilters();
+    };
+
+    function initStaticFilters() {
+      const bulanArray = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
+      let bHtml = '<option value="">Semua</option>';
+      bulanArray.forEach(b => bHtml += `<option value="${b}">${b}</option>`);
+      document.getElementById('f-db-bulan').innerHTML = bHtml;
+      document.getElementById('f-ag-bulan').innerHTML = bHtml;
+
+      let tHtml = '<option value="">Semua</option>';
+      for(let y=2026; y<=2045; y++) {
+        tHtml += `<option value="${y}">${y}</option>`;
+      }
+      document.getElementById('f-db-tahun').innerHTML = tHtml;
+    }
+
+    // UPDATE FITUR: LOADING DENGAN PROSENTASE AKURAT / SIMULASI HALUS
+    function showLoading(status) {
+      const l = document.getElementById('loading');
+      const text = document.getElementById('loading-text');
+      const bar = document.getElementById('loading-bar');
+
+      if(status) {
+        l.classList.remove('d-none');
+        let progress = 0;
+        text.innerText = `Memuat Data MIA... ${progress}%`;
+        bar.style.width = `${progress}%`;
+
+        clearInterval(loadingInterval);
+        loadingInterval = setInterval(() => {
+          if (progress < 85) {
+            progress += Math.floor(Math.random() * 12) + 5;
+            if(progress > 85) progress = 85;
+          } else if (progress < 98) {
+            progress += 1;
+          }
+          text.innerText = `Memuat Data MIA... ${progress}%`;
+          bar.style.width = `${progress}%`;
+        }, 150);
+      } else {
+        clearInterval(loadingInterval);
+        text.innerText = `Memuat Data MIA... 100%`;
+        bar.style.width = `100%`;
+        setTimeout(() => {
+          l.classList.add('d-none');
+        }, 300);
+      }
+    }
+
+    function handleLogin(e) {
+      e.preventDefault();
+      showLoading(true);
+      const u = document.getElementById('username').value;
+      const p = document.getElementById('password').value;
+      const alertBox = document.getElementById('login-alert');
+
+      apiPost('login', { username: u, password: p }).then(function(res) {
+        if(res.success) {
+          USER_ROLE = res.role;
+          document.getElementById('user-role-badge').innerText = res.role.toUpperCase();
+          document.getElementById('login-page').classList.add('d-none');
+          document.getElementById('app-container').classList.remove('d-none');
+          if(USER_ROLE === 'admin') {
+            document.getElementById('btn-open-qa-input').classList.remove('d-none');
+          }
+          fetchMasterData();
+        } else {
+          showLoading(false);
+          alertBox.innerText = res.message || 'Username atau Password salah!';
+          alertBox.classList.remove('d-none');
+        }
+      }).catch(function(err) {
+        showLoading(false);
+        alertBox.innerText = 'Gagal terhubung ke server: ' + err.message;
+        alertBox.classList.remove('d-none');
+      });
+    }
+
+    function handleLogout() {
+      document.getElementById('app-container').classList.add('d-none');
+      document.getElementById('login-page').classList.remove('d-none');
+      document.getElementById('form-login').reset();
+      document.getElementById('login-alert').classList.add('d-none');
+    }
+
+    function toggleSidebar() {
+      document.getElementById('sidebar').classList.toggle('active');
+      document.getElementById('main-content').classList.toggle('active');
+    }
+
+    function switchTab(tabId, el) {
+      document.querySelectorAll('.tab-pane-custom').forEach(tab => {
+        tab.classList.remove('tab-active');
+        tab.classList.add('d-none');
+      });
+      document.querySelectorAll('.nav-link-custom').forEach(link => link.classList.remove('active'));
+
+      const target = document.getElementById(tabId);
+      target.classList.remove('d-none');
+      void target.offsetWidth; // paksa reflow supaya transisi CSS jalan
+      target.classList.add('tab-active');
+
+      el.classList.add('active');
+      if(window.innerWidth < 992) toggleSidebar();
+    }
+
+    function fetchMasterData() {
+      apiGet('getSheetData').then(function(res) {
+        if(res.error) {
+          showLoading(false);
+          alert(res.error);
+          return;
+        }
+        MASTER_DATA = res.data;
+        populateDynamicFilters(res.filters);
+
+        FILTERED_DB_DATA = [...MASTER_DATA];
+        FILTERED_AG_DATA = [...MASTER_DATA];
+
+        // Ambil data Pengajuan Anulir yang sudah pernah disubmit
+        apiGet('getReplies').then(function(replyRes) {
+          showLoading(false);
+          REPLY_DATA = (replyRes && replyRes.success) ? replyRes.data : {};
+          renderDashboard();
+          renderAgentTable();
+          renderAnulirTable();
+        }).catch(function() {
+          showLoading(false);
+          REPLY_DATA = {};
+          renderDashboard();
+          renderAgentTable();
+          renderAnulirTable();
+        });
+      }).catch(function(err) {
+        showLoading(false);
+        alert('Gagal mengambil data: ' + err.message);
+      });
+    }
+
+    function populateDynamicFilters(f) {
+      let chHtml = '<option value="">Semua</option>';
+      f.channel.forEach(c => chHtml += `<option value="${c}">${c}</option>`);
+      document.getElementById('f-db-channel').innerHTML = chHtml;
+
+      let pkHtml = '<option value="">Semua</option>';
+      f.peak.forEach(p => pkHtml += `<option value="${p}">${p}</option>`);
+      document.getElementById('f-db-peak').innerHTML = pkHtml;
+      document.getElementById('f-ag-peak').innerHTML = pkHtml;
+
+      let spvHtml = '<option value="">Semua</option>';
+      f.spv.forEach(s => spvHtml += `<option value="${s}">${s}</option>`);
+      document.getElementById('f-db-spv').innerHTML = spvHtml;
+      document.getElementById('f-ag-spv').innerHTML = spvHtml;
+
+      let spvDatalistHtml = '';
+      f.spv.forEach(s => spvDatalistHtml += `<option value="${s}">`);
+      document.getElementById('qa-spv-list').innerHTML = spvDatalistHtml;
+
+      let tlHtml = '<option value="">Semua</option>';
+      f.tl.forEach(t => tlHtml += `<option value="${t}">${t}</option>`);
+      document.getElementById('f-db-tl').innerHTML = tlHtml;
+
+      let tlDatalistHtml = '';
+      f.tl.forEach(t => tlDatalistHtml += `<option value="${t}">`);
+      document.getElementById('tl-namelist').innerHTML = tlDatalistHtml;
+    }
+
+    function applyDashboardFilters() {
+      const bulan = document.getElementById('f-db-bulan').value;
+      const tahun = document.getElementById('f-db-tahun').value;
+      const channel = document.getElementById('f-db-channel').value;
+      const peak = document.getElementById('f-db-peak').value;
+      const spv = document.getElementById('f-db-spv').value;
+      const tl = document.getElementById('f-db-tl').value;
+
+      FILTERED_DB_DATA = MASTER_DATA.filter(d => {
+        return (!bulan || d.bulan == bulan) &&
+               (!tahun || d.tahun == tahun) &&
+               (!channel || d.channel == channel) &&
+               (!peak || d.peak == peak) &&
+               (!spv || d.spv == spv) &&
+               (!tl || d.tl == tl);
+      });
+
+      renderDashboard();
+    }
+
+    function applyAgentFilters() {
+      const recordId = document.getElementById('f-ag-recordid').value.toLowerCase().trim();
+      const nik = document.getElementById('f-ag-nik').value.toLowerCase().trim();
+      const bulan = document.getElementById('f-ag-bulan').value;
+      const spv = document.getElementById('f-ag-spv').value;
+      const tl = document.getElementById('f-ag-tl').value.toLowerCase().trim();
+      const peak = document.getElementById('f-ag-peak').value;
+
+      FILTERED_AG_DATA = MASTER_DATA.filter(d => {
+        const dRecordId = String(d.recordId || '').toLowerCase();
+        const dNik = String(d.nik || '').toLowerCase();
+        const dTl = String(d.tl || '').toLowerCase();
+        return (!recordId || dRecordId.includes(recordId)) &&
+               (!nik || dNik.includes(nik)) &&
+               (!bulan || d.bulan == bulan) &&
+               (!spv || d.spv == spv) &&
+               (!tl || dTl.includes(tl)) &&
+               (!peak || d.peak == peak);
+      });
+
+      AG_CURRENT_PAGE = 1;
+      renderAgentTable();
+    }
+
+    function resetFilters(type) {
+      if(type === 'dashboard') {
+        document.getElementById('f-db-bulan').value = '';
+        document.getElementById('f-db-tahun').value = '';
+        document.getElementById('f-db-channel').value = '';
+        document.getElementById('f-db-peak').value = '';
+        document.getElementById('f-db-spv').value = '';
+        document.getElementById('f-db-tl').value = '';
+        FILTERED_DB_DATA = [...MASTER_DATA];
+        renderDashboard();
+      } else {
+        document.getElementById('f-ag-recordid').value = '';
+        document.getElementById('f-ag-nik').value = '';
+        document.getElementById('f-ag-bulan').value = '';
+        document.getElementById('f-ag-spv').value = '';
+        document.getElementById('f-ag-tl').value = '';
+        document.getElementById('f-ag-peak').value = '';
+        FILTERED_AG_DATA = [...MASTER_DATA];
+        AG_CURRENT_PAGE = 1;
+        AG_SORT_KEY = null;
+        AG_SORT_DIR = 'asc';
+        renderAgentTable();
+      }
+    }
+
+    // UPDATE FITUR: LOGIC PERHITUNGAN PERCENTAGE CARD DAN TOP 5 PARAMETER DETAIL (KOLOM O)
+    function renderDashboard() {
+      const totalSample = FILTERED_DB_DATA.length;
+      document.getElementById('v-total-sample').innerText = totalSample;
+
+      if(totalSample === 0) {
+        document.getElementById('v-ok-pct').innerText = '0%';
+        document.getElementById('v-att-pct').innerText = '0%';
+        document.getElementById('v-skill-pct').innerText = '0%';
+        document.getElementById('v-know-pct').innerText = '0%';
+        document.getElementById('v-ok-top5').innerHTML = '';
+        document.getElementById('v-att-top5').innerHTML = '';
+        document.getElementById('v-skill-top5').innerHTML = '';
+        document.getElementById('v-know-top5').innerHTML = '';
+
+        if(chart1) { chart1.destroy(); chart1 = null; }
+        if(chart2) { chart2.destroy(); chart2 = null; }
+        if(chart3) { chart3.destroy(); chart3 = null; }
+        if(chart4) { chart4.destroy(); chart4 = null; }
+
+        const emptyMsg = '<p class="text-muted text-center small py-3 fst-italic">Belum ada inputan data.</p>';
+        document.getElementById('list-spv-qm').innerHTML = emptyMsg;
+        document.getElementById('list-tl-qm').innerHTML = emptyMsg;
+        document.getElementById('top-att').innerHTML = emptyMsg;
+        document.getElementById('top-skill').innerHTML = emptyMsg;
+        document.getElementById('top-know').innerHTML = emptyMsg;
+
+        alert('Belum ada inputan data untuk filter yang dipilih.');
+        return;
+      }
+
+      const okRows = FILTERED_DB_DATA.filter(d => d.parameter === 'OK');
+      const attRows = FILTERED_DB_DATA.filter(d => d.parameter === 'ATTITUDE COMPLIANCE');
+      const skillRows = FILTERED_DB_DATA.filter(d => d.parameter === 'SKILL COMPLIANCE');
+      const knowRows = FILTERED_DB_DATA.filter(d => d.parameter === 'KNOWLEDGE COMPLIANCE');
+
+      document.getElementById('v-ok-pct').innerText = ((okRows.length / totalSample) * 100).toFixed(1) + '%';
+      document.getElementById('v-att-pct').innerText = ((attRows.length / totalSample) * 100).toFixed(1) + '%';
+      document.getElementById('v-skill-pct').innerText = ((skillRows.length / totalSample) * 100).toFixed(1) + '%';
+      document.getElementById('v-know-pct').innerText = ((knowRows.length / totalSample) * 100).toFixed(1) + '%';
+
+      renderTop5List('v-ok-top5', okRows);
+      renderTop5List('v-att-top5', attRows);
+      renderTop5List('v-skill-top5', skillRows);
+      renderTop5List('v-know-top5', knowRows);
+
+      renderChartMonthly();
+      renderChartPeakly();
+      renderChartDaily('Mobile', 'chartPeakMobile');
+      renderChartDaily('Fixed', 'chartPeakFixed');
+      renderPencapaianSPV();
+      renderPencapaianTL();
+      renderTop10ASK();
+    }
+
+    // FUNGSI PEMBANTU KELOLA LIST TOP 5 KOLOM O PER PARAMETER
+    function renderTop5List(containerId, rows) {
+      const countMap = {};
+      let totalKolomO = 0;
+      rows.forEach(r => {
+        const detail = r.detailO || '-';
+        if (detail !== '-') {
+          countMap[detail] = (countMap[detail] || 0) + 1;
+          totalKolomO++;
+        }
+      });
+
+      const sorted = Object.keys(countMap).map(key => {
+        return {
+          text: key,
+          count: countMap[key],
+          pct: totalKolomO ? ((countMap[key] / totalKolomO) * 100).toFixed(2) : '0.00'
+        };
+      }).sort((a, b) => b.count - a.count).slice(0, 5);
+
+      let html = '<div class="border-top mt-2 pt-2 text-start">';
+      if(sorted.length === 0) {
+        html += '<div class="text-muted text-center small py-1" style="font-style: italic;">Tidak ada temuan</div>';
+      } else {
+        sorted.forEach(item => {
+          html += `<div class="d-flex justify-content-between align-items-center mb-1 gap-1" style="border-bottom: 1px dashed #eee; padding-bottom: 2px;">
+                    <div class="text-truncate flex-grow-1 text-dark" style="font-size: 0.68rem;" title="${item.text}">${item.text}</div>
+                    <div class="fw-bold text-end text-nowrap text-secondary ms-1" style="font-size: 0.68rem;">
+                      ${item.count} <span class="text-muted" style="font-size:0.6rem;">(${item.pct}%)</span>
+                    </div>
+                   </div>`;
+        });
+      }
+      html += '</div>';
+      document.getElementById(containerId).innerHTML = html;
+    }
+
+    function renderChartMonthly() {
+      if(chart1) chart1.destroy();
+      const bulanLabels = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
+
+      const dataMobile = b_avg_monthly(FILTERED_DB_DATA.filter(d => d.channel.toLowerCase() === 'mobile'));
+      const dataFixed = b_avg_monthly(FILTERED_DB_DATA.filter(d => d.channel.toLowerCase() === 'fixed'));
+
+      chart1 = new Chart(document.getElementById('chartMonthly'), {
+        type: 'bar',
+        data: {
+          labels: bulanLabels,
+          datasets: [
+            { label: 'Mobile', data: dataMobile, backgroundColor: '#D2143A' },
+            { label: 'Fixed', data: dataFixed, backgroundColor: '#4682B4' }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false }
+      });
+    }
+
+    function renderChartPeakly() {
+      if(chart2) chart2.destroy();
+      const peakLabels = ["Peak 1", "Peak 2", "Peak 3", "Peak 4"];
+      const dataMobile = b_avg_peakly(FILTERED_DB_DATA.filter(d => d.channel.toLowerCase() === 'mobile'));
+      const dataFixed = b_avg_peakly(FILTERED_DB_DATA.filter(d => d.channel.toLowerCase() === 'fixed'));
+
+      chart2 = new Chart(document.getElementById('chartPeakly'), {
+        type: 'bar',
+        data: {
+          labels: peakLabels,
+          datasets: [
+            { label: 'Mobile', data: dataMobile, backgroundColor: '#D2143A' },
+            { label: 'Fixed', data: dataFixed, backgroundColor: '#4682B4' }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false }
+      });
+    }
+
+    function renderChartDaily(channelFilter, chartElementId) {
+      const dataFiltered = FILTERED_DB_DATA.filter(d => d.channel.toLowerCase() === channelFilter.toLowerCase());
+      const dailyAvgs = [];
+      const labels = [];
+      for(let i=1; i<=31; i++) {
+        labels.push('Tgl ' + i);
+        const rows = dataFiltered.filter(d => parseInt(d.tanggal) === i && d.qaScore > 0);
+        const avg = rows.length ? rows.reduce((a,b) => a+b.qaScore, 0)/rows.length : 0;
+        dailyAvgs.push(avg.toFixed(2));
+      }
+
+      if (chartElementId === 'chartPeakMobile') {
+        if(chart3) chart3.destroy();
+        chart3 = new Chart(document.getElementById(chartElementId), {
+          type: 'bar',
+          data: {
+            labels: labels,
+            datasets: [{ label: 'Avg QA Score ('+channelFilter+')', data: dailyAvgs, backgroundColor: '#9A0F2A' }]
+          },
+          options: { responsive: true, maintainAspectRatio: false }
+        });
+      } else {
+        if(chart4) chart4.destroy();
+        chart4 = new Chart(document.getElementById(chartElementId), {
+          type: 'bar',
+          data: {
+            labels: labels,
+            datasets: [{ label: 'Avg QA Score ('+channelFilter+')', data: dailyAvgs, backgroundColor: '#4682B4' }]
+          },
+          options: { responsive: true, maintainAspectRatio: false }
+        });
+      }
+    }
+
+    function b_avg_monthly(dataset) {
+      const bulanArray = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
+      return bulanArray.map(b => {
+        const matching = dataset.filter(d => d.bulan === b && d.qaScore > 0);
+        return matching.length ? (matching.reduce((a,b) => a+b.qaScore,0)/matching.length).toFixed(2) : 0;
+      });
+    }
+
+    function b_avg_peakly(dataset) {
+      const peaks = ["Peak 1", "Peak 2", "Peak 3", "Peak 4"];
+      return peaks.map(p => {
+        const matching = dataset.filter(d => d.peak === p && d.qaScore > 0);
+        return matching.length ? (matching.reduce((a,b) => a+b.qaScore,0)/matching.length).toFixed(2) : 0;
+      });
+    }
+
+    function applySortOrder(items, sortValue) {
+      if(sortValue === 'highest') {
+        return items.sort((a, b) => b.avg - a.avg);
+      } else if(sortValue === 'lowest') {
+        return items.sort((a, b) => a.avg - b.avg);
+      } else if(sortValue === 'az') {
+        return items.sort((a, b) => a.key.localeCompare(b.key));
+      }
+      return items;
+    }
+
+    function renderPencapaianSPV() {
+      const spvMap = {};
+      const order = [];
+      FILTERED_DB_DATA.forEach(d => {
+        if(d.qaScore <= 0) return;
+        const key = (d.spv && String(d.spv).trim()) ? d.spv : '(blank)';
+        if(!spvMap[key]) { spvMap[key] = { total: 0, count: 0 }; order.push(key); }
+        spvMap[key].total += d.qaScore;
+        spvMap[key].count++;
+      });
+
+      let items = order.map(key => ({
+        key: key,
+        avg: parseFloat((spvMap[key].total / spvMap[key].count).toFixed(2))
+      }));
+
+      const sortValue = document.getElementById('sort-spv-qm') ? document.getElementById('sort-spv-qm').value : 'default';
+      items = applySortOrder(items, sortValue);
+
+      let html = '<ul class="list-group list-group-flush">';
+      items.forEach(item => {
+        html += `<li class="list-group-item d-flex justify-content-between align-items-center small py-2">
+                  <span><i class="fa-solid fa-user-tie text-danger me-2"></i>${item.key}</span>
+                  <span class="badge ${item.avg >= 95 ? 'bg-success' : 'bg-danger'}">${item.avg.toFixed(2)}</span>
+                 </li>`;
+      });
+      html += '</ul>';
+      document.getElementById('list-spv-qm').innerHTML = html;
+    }
+
+    function renderPencapaianTL() {
+      const tlMap = {};
+      const order = [];
+      FILTERED_DB_DATA.forEach(d => {
+        if(d.qaScore <= 0) return;
+        const key = (d.tl && String(d.tl).trim()) ? d.tl : '(blank)';
+        if(!tlMap[key]) { tlMap[key] = { total: 0, count: 0 }; order.push(key); }
+        tlMap[key].total += d.qaScore;
+        tlMap[key].count++;
+      });
+
+      let items = order.map(key => ({
+        key: key,
+        avg: parseFloat((tlMap[key].total / tlMap[key].count).toFixed(2))
+      }));
+
+      const sortValue = document.getElementById('sort-tl-qm') ? document.getElementById('sort-tl-qm').value : 'default';
+      items = applySortOrder(items, sortValue);
+
+      let html = '<ul class="list-group list-group-flush" id="tl-list-items">';
+      items.forEach(item => {
+        html += `<li class="list-group-item d-flex justify-content-between align-items-center small py-2 item-tl" data-name="${item.key.toLowerCase()}">
+                  <span><i class="fa-solid fa-user text-muted me-2"></i>${item.key}</span>
+                  <span class="badge ${item.avg >= 95 ? 'bg-success' : 'bg-danger'}">${item.avg.toFixed(2)}</span>
+                 </li>`;
+      });
+      html += '</ul>';
+      document.getElementById('list-tl-qm').innerHTML = html;
+    }
+
+    function filterTLMini() {
+      const q = document.getElementById('search-tl-mini').value.toLowerCase();
+      document.querySelectorAll('#tl-list-items .item-tl').forEach(item => {
+        const name = item.getAttribute('data-name');
+        name.includes(q) ? item.classList.remove('d-none') : item.classList.add('d-none');
+      });
+    }
+
+    function renderTop10ASK() {
+      ['ATTITUDE COMPLIANCE', 'SKILL COMPLIANCE', 'KNOWLEDGE COMPLIANCE'].forEach(param => {
+        const rows = FILTERED_DB_DATA.filter(d => d.parameter === param && d.detailMasalah);
+        const countMap = {};
+        rows.forEach(r => countMap[r.detailMasalah] = (countMap[r.detailMasalah] || 0) + 1);
+
+        const sorted = Object.keys(countMap).map(k => ({ text: k, qty: countMap[k] }))
+                            .sort((a,b) => b.qty - a.qty).slice(0, 10);
+
+        let html = '<ol class="list-group list-group-numbered list-group-flush">';
+        sorted.forEach(item => {
+          html += `<li class="list-group-item d-flex justify-content-between align-items-start py-1 px-1 small">
+                    <div class="ms-2 me-auto text-truncate" style="max-width: 80%;">${item.text}</div>
+                    <span class="badge bg-danger rounded-pill">${item.qty} x</span>
+                   </li>`;
+        });
+        if(!sorted.length) html += '<p class="text-muted small p-2">Tidak ada temuan masalah.</p>';
+        html += '</ol>';
+
+        const targetId = param === 'ATTITUDE COMPLIANCE' ? 'top-att' : param === 'SKILL COMPLIANCE' ? 'top-skill' : 'top-know';
+        document.getElementById(targetId).innerHTML = html;
+      });
+    }
+
+    function sortAgentTable(key) {
+      if(AG_SORT_KEY === key) {
+        AG_SORT_DIR = AG_SORT_DIR === 'asc' ? 'desc' : 'asc';
+      } else {
+        AG_SORT_KEY = key;
+        AG_SORT_DIR = 'asc';
+      }
+      AG_CURRENT_PAGE = 1;
+      renderAgentTable();
+    }
+
+    function changeAgentPage(delta) {
+      AG_CURRENT_PAGE += delta;
+      renderAgentTable();
+    }
+
+    function renderAgentTable() {
+      let dataToRender = [...FILTERED_AG_DATA];
+
+      if(AG_SORT_KEY) {
+        dataToRender.sort((a, b) => {
+          let va = a[AG_SORT_KEY], vb = b[AG_SORT_KEY];
+          if(typeof va === 'string') va = va.toLowerCase();
+          if(typeof vb === 'string') vb = vb.toLowerCase();
+          if(va < vb) return AG_SORT_DIR === 'asc' ? -1 : 1;
+          if(va > vb) return AG_SORT_DIR === 'asc' ? 1 : -1;
+          return 0;
+        });
+      }
+
+      const totalRows = dataToRender.length;
+      const totalPages = Math.max(1, Math.ceil(totalRows / AG_PAGE_SIZE));
+      if(AG_CURRENT_PAGE < 1) AG_CURRENT_PAGE = 1;
+      if(AG_CURRENT_PAGE > totalPages) AG_CURRENT_PAGE = totalPages;
+      const startIdx = (AG_CURRENT_PAGE - 1) * AG_PAGE_SIZE;
+      const pageData = dataToRender.slice(startIdx, startIdx + AG_PAGE_SIZE);
+
+      let html = '';
+      pageData.forEach(d => {
+        const badgeClass = d.qaScore < 95 ? 'badge-danger-custom' : 'badge-success-custom';
+        const paramClass = d.parameter === 'OK' ? 'bg-success' : 'bg-danger';
+        const safeRecordId = String(d.recordId).replace(/'/g, "\\'");
+        const hasReply = !!REPLY_DATA[d.recordId];
+
+        let aksiHtml = `<button class="btn btn-sm btn-outline-secondary" onclick="copyRow(${d.rowNum})" title="Copy data"><i class="fa-regular fa-copy"></i></button>`;
+        if(hasReply) {
+          const rep = REPLY_DATA[d.recordId];
+          const repStatus = rep.status || 'Pending';
+          const statusClass = repStatus === 'Approved' ? 'badge-status-approved' : (repStatus === 'Declined' ? 'badge-status-declined' : 'badge-status-pending');
+          aksiHtml += ` <button class="btn btn-sm btn-outline-success" onclick="openReplyModal('${safeRecordId}')" title="Lihat Pengajuan Anulir"><i class="fa-solid fa-eye"></i></button>`;
+          aksiHtml += ` <span class="${statusClass}" style="font-size:0.62rem; padding:3px 6px;">${repStatus}</span>`;
+        } else if(USER_ROLE === 'view') {
+          aksiHtml += ` <button class="btn btn-sm btn-success" onclick="approveByTLAction('${safeRecordId}')" title="Setujui hasil QA apa adanya">Approve</button>`;
+          aksiHtml += ` <button class="btn btn-sm btn-chili" onclick="openReplyModal('${safeRecordId}')" title="Ajukan Anulir">Pengajuan Anulir</button>`;
+        }
+
+        html += `<tr>
+          <td>${d.recordId}</td>
+          <td>${d.tanggalPenilaian}</td>
+          <td>${d.nik}</td>
+          <td class="fw-bold">${d.agentName}</td>
+          <td>${d.tl}</td>
+          <td>${d.spv}</td>
+          <td><span class="badge ${paramClass}">${d.parameter}</span></td>
+          <td>${d.detailMasalah}</td>
+          <td>${d.attitudeScore}</td>
+          <td>${d.skillScore}</td>
+          <td>${d.knowledgeScore}</td>
+          <td><span class="${badgeClass}">${d.qaScore}</span></td>
+          <td>${d.rekomendasi}</td>
+          <td>${d.msisdn}</td>
+          <td>${d.noPelanggan}</td>
+          <td class="text-nowrap">${aksiHtml}</td>
+        </tr>`;
+      });
+      document.getElementById('agent-table-body').innerHTML = html || '<tr><td colspan="16" class="text-center text-muted">Data tidak ditemukan.</td></tr>';
+
+      document.querySelectorAll('.sort-icon').forEach(ic => {
+        const key = ic.getAttribute('data-key');
+        if(key === AG_SORT_KEY) {
+          ic.className = 'fa-solid sort-icon ' + (AG_SORT_DIR === 'asc' ? 'fa-sort-up' : 'fa-sort-down');
+          ic.style.opacity = '1';
+        } else {
+          ic.className = 'fa-solid fa-sort sort-icon';
+          ic.style.opacity = '0.4';
+        }
+      });
+
+      const infoEl = document.getElementById('ag-pagination-info');
+      if(infoEl) {
+        infoEl.innerText = totalRows === 0
+          ? 'Menampilkan 0 dari 0 data'
+          : `Menampilkan ${startIdx + 1}-${Math.min(startIdx + AG_PAGE_SIZE, totalRows)} dari ${totalRows} data (Halaman ${AG_CURRENT_PAGE} dari ${totalPages})`;
+      }
+    }
+
+    function copyRow(rowNum) {
+      const d = FILTERED_AG_DATA.find(x => x.rowNum === rowNum) || MASTER_DATA.find(x => x.rowNum === rowNum);
+      if(!d) return;
+      const text = `Record ID: ${d.recordId}\nTgl Penilaian: ${d.tanggalPenilaian}\nAgent: ${d.agentName}\nTL: ${d.tl}\nSPV: ${d.spv}\nQA Score: ${d.qaScore}\nParameter: ${d.parameter}\nMasalah: ${d.detailMasalah}\nRekomendasi: ${d.rekomendasi}`;
+      navigator.clipboard.writeText(text).then(() => alert('Data Agen berhasil dicopy!'));
+    }
+
+    // FUNGSI UNDUH PNG UNTUK CHART (Chart.js)
+    function downloadChartPNG(chartInstance, filename) {
+      if(!chartInstance) {
+        alert('Grafik belum tersedia atau data kosong.');
+        return;
+      }
+      const link = document.createElement('a');
+      link.href = chartInstance.toBase64Image('image/png', 1);
+      link.download = filename + '.png';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    }
+
+    // FUNGSI UNDUH PNG UNTUK SECTION/CARD NON-CHART (pakai html2canvas)
+    function downloadSectionPNG(elementId, filename) {
+      const el = document.getElementById(elementId);
+      if(!el) return;
+      html2canvas(el, {
+        backgroundColor: '#ffffff',
+        scale: 2,
+        ignoreElements: (node) => node.classList && node.classList.contains('no-print')
+      }).then(canvas => {
+        const link = document.createElement('a');
+        link.href = canvas.toDataURL('image/png');
+        link.download = filename + '.png';
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+      }).catch(() => {
+        alert('Gagal mengunduh gambar. Coba lagi.');
+      });
+    }
+
+    // FUNGSI UNDUH EXCEL (.xlsx) DATA QUALITY AGENT
+    function downloadAgentXLSX() {
+      if(!FILTERED_AG_DATA.length) {
+        alert('Tidak ada data untuk diunduh.');
+        return;
+      }
+      const rows = FILTERED_AG_DATA.map(d => ({
+        'Record ID': d.recordId,
+        'Tgl Penilaian': d.tanggalPenilaian,
+        'SIAD/NIK': d.nik,
+        'Nama Agent': d.agentName,
+        'Nama TL': d.tl,
+        'Nama SPV': d.spv,
+        'Parameter': d.parameter,
+        'Detil Masalah': d.detailMasalah,
+        'Attitude': d.attitudeScore,
+        'Skill': d.skillScore,
+        'Knowledge': d.knowledgeScore,
+        'QA Score': d.qaScore,
+        'Rekomendasi': d.rekomendasi,
+        'MSISDN': d.msisdn,
+        'No Pelanggan': d.noPelanggan
+      }));
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Quality Agent');
+      const tanggal = new Date().toISOString().slice(0, 10);
+      XLSX.writeFile(wb, `Quality_Agent_${tanggal}.xlsx`);
+    }
+
+    // ====== FITUR INPUT PENILAIAN QA BARU (khusus admin) ======
+
+    function openQaInputModal() {
+      // Reset form ke kosong tiap kali dibuka
+      document.getElementById('qa-tanggal').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('qa-record-id').value = '';
+      document.getElementById('qa-agent-name').value = '';
+      document.getElementById('qa-nik').value = '';
+      document.getElementById('qa-tl').value = '';
+      document.getElementById('qa-spv').value = '';
+      document.getElementById('qa-channel').value = '';
+      document.getElementById('qa-peak').value = '';
+      document.getElementById('qa-parameter').value = '';
+      document.getElementById('qa-detail-o').value = '';
+      document.getElementById('qa-attitude-score').value = 0;
+      document.getElementById('qa-skill-score').value = 0;
+      document.getElementById('qa-knowledge-score').value = 0;
+      document.getElementById('qa-score').value = '';
+      document.getElementById('qa-detail-masalah').value = '';
+      document.getElementById('qa-rekomendasi').value = '';
+      document.getElementById('qa-msisdn').value = '';
+      document.getElementById('qa-no-pelanggan').value = '';
+
+      const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('qaInputModal'));
+      modal.show();
+    }
+
+    function submitQaInputForm() {
+      const payload = {
+        tanggalPenilaian: document.getElementById('qa-tanggal').value,
+        recordId: document.getElementById('qa-record-id').value.trim(),
+        agentName: document.getElementById('qa-agent-name').value.trim(),
+        nik: document.getElementById('qa-nik').value.trim(),
+        tl: document.getElementById('qa-tl').value.trim(),
+        spv: document.getElementById('qa-spv').value.trim(),
+        channel: document.getElementById('qa-channel').value,
+        peak: document.getElementById('qa-peak').value,
+        parameter: document.getElementById('qa-parameter').value,
+        detailO: document.getElementById('qa-detail-o').value.trim(),
+        attitudeScore: document.getElementById('qa-attitude-score').value,
+        skillScore: document.getElementById('qa-skill-score').value,
+        knowledgeScore: document.getElementById('qa-knowledge-score').value,
+        qaScore: document.getElementById('qa-score').value,
+        detailMasalah: document.getElementById('qa-detail-masalah').value.trim(),
+        rekomendasi: document.getElementById('qa-rekomendasi').value.trim(),
+        msisdn: document.getElementById('qa-msisdn').value.trim(),
+        noPelanggan: document.getElementById('qa-no-pelanggan').value.trim()
+      };
+
+      if(!payload.tanggalPenilaian || !payload.agentName || !payload.nik || !payload.parameter || payload.qaScore === '') {
+        alert('Tanggal Penilaian, Nama Agent, NIK, Parameter, dan QA Score wajib diisi.');
+        return;
+      }
+
+      const btn = document.getElementById('qa-submit-btn');
+      btn.disabled = true;
+      btn.innerText = 'Menyimpan...';
+
+      apiPost('addQualityRecord', payload).then(function(res) {
+        btn.disabled = false;
+        btn.innerText = 'Simpan';
+        if(res && res.success) {
+          bootstrap.Modal.getInstance(document.getElementById('qaInputModal')).hide();
+          alert('Penilaian QA berhasil disimpan (Record ID: ' + res.recordId + '). Data akan dimuat ulang.');
+          showLoading(true);
+          fetchMasterData();
+        } else {
+          alert('Gagal menyimpan: ' + (res && res.message ? res.message : 'Terjadi kesalahan.'));
+        }
+      }).catch(function(err) {
+        btn.disabled = false;
+        btn.innerText = 'Simpan';
+        alert('Gagal menyimpan: ' + err.message);
+      });
+    }
+
+    // ====== FITUR PENGAJUAN ANULIR (dulu "Replay") ======
+
+    function openReplyModal(recordId) {
+      currentReplyRecordId = recordId;
+      document.getElementById('reply-record-id').value = recordId;
+
+      const existing = REPLY_DATA[recordId];
+      const tlField = document.getElementById('reply-validasi-tl');
+      const tindakField = document.getElementById('reply-tindak-lanjut');
+      const fileField = document.getElementById('reply-evidence-file');
+      const preview = document.getElementById('reply-evidence-preview');
+      const submitBtn = document.getElementById('reply-submit-btn');
+      const metaInfo = document.getElementById('reply-meta-info');
+      const titleEl = document.getElementById('replyModalTitle');
+
+      fileField.value = '';
+      preview.classList.add('d-none');
+      preview.src = '';
+      metaInfo.classList.add('d-none');
+
+      if(existing) {
+        titleEl.innerText = 'Hasil Pengajuan Anulir - Record ' + recordId;
+        tlField.value = existing.hasilValidasiTL || '';
+        tindakField.value = existing.tindakLanjut || '';
+        tlField.disabled = true;
+        tindakField.disabled = true;
+        fileField.classList.add('d-none');
+        submitBtn.classList.add('d-none');
+        if(existing.evidenceUrl) {
+          preview.src = existing.evidenceUrl;
+          preview.classList.remove('d-none');
+        }
+        const statusLabel = existing.status || 'Pending';
+        let info = `Status: ${statusLabel} | Disubmit oleh: ${existing.submittedBy || '-'} pada ${existing.submittedAt || '-'}`;
+        if(existing.status && existing.status !== 'Pending') {
+          info += ` | Diproses oleh: ${existing.processedBy || '-'} pada ${existing.processedAt || '-'}`;
+        }
+        metaInfo.innerText = info;
+        metaInfo.classList.remove('d-none');
+      } else {
+        titleEl.innerText = 'Pengajuan Anulir - Record ' + recordId;
+        tlField.value = '';
+        tindakField.value = '';
+        tlField.disabled = false;
+        tindakField.disabled = false;
+        fileField.classList.remove('d-none');
+        submitBtn.classList.remove('d-none');
+      }
+
+      const modalEl = document.getElementById('replyModal');
+      const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+      modal.show();
+    }
+
+    document.getElementById('reply-evidence-file').addEventListener('change', function(e) {
+      const file = e.target.files[0];
+      const preview = document.getElementById('reply-evidence-preview');
+      if(file) {
+        const reader = new FileReader();
+        reader.onload = function(ev) {
+          preview.src = ev.target.result;
+          preview.classList.remove('d-none');
+        };
+        reader.readAsDataURL(file);
+      }
+    });
+
+    function submitReplyForm() {
+      const recordId = currentReplyRecordId;
+      const hasilValidasiTL = document.getElementById('reply-validasi-tl').value.trim();
+      const tindakLanjut = document.getElementById('reply-tindak-lanjut').value.trim();
+      const fileInput = document.getElementById('reply-evidence-file');
+
+      if(!hasilValidasiTL || !tindakLanjut) {
+        alert('Hasil Validasi TL dan Tindak Lanjut Perbaikan wajib diisi.');
+        return;
+      }
+
+      const submitBtn = document.getElementById('reply-submit-btn');
+      submitBtn.disabled = true;
+      submitBtn.innerText = 'Mengirim...';
+
+      const doSubmit = (evidenceBase64, evidenceMimeType) => {
+        apiPost('submitReply', {
+          recordId: recordId,
+          hasilValidasiTL: hasilValidasiTL,
+          tindakLanjut: tindakLanjut,
+          evidenceBase64: evidenceBase64,
+          evidenceMimeType: evidenceMimeType,
+          submittedBy: USER_ROLE
+        }).then(function(res) {
+          submitBtn.disabled = false;
+          submitBtn.innerText = 'Submit';
+          if(res && res.success) {
+            REPLY_DATA[recordId] = {
+              hasilValidasiTL: hasilValidasiTL,
+              tindakLanjut: tindakLanjut,
+              evidenceUrl: res.evidenceUrl || '',
+              submittedBy: USER_ROLE,
+              submittedAt: new Date().toLocaleString('id-ID'),
+              status: 'Pending',
+              processedBy: '',
+              processedAt: ''
+            };
+            renderAgentTable();
+            renderAnulirTable();
+            bootstrap.Modal.getInstance(document.getElementById('replyModal')).hide();
+            alert('Pengajuan Anulir berhasil disubmit! Menunggu Approve/Decline dari admin.');
+          } else {
+            alert('Gagal submit: ' + (res && res.message ? res.message : 'Terjadi kesalahan.'));
+          }
+        }).catch(function(err) {
+          submitBtn.disabled = false;
+          submitBtn.innerText = 'Submit';
+          alert('Gagal submit: ' + err.message);
+        });
+      };
+
+      const file = fileInput.files[0];
+      if(file) {
+        const reader = new FileReader();
+        reader.onload = function(ev) {
+          doSubmit(ev.target.result, file.type);
+        };
+        reader.readAsDataURL(file);
+      } else {
+        doSubmit(null, null);
+      }
+    }
+
+    // ====== LIST PENGAJUAN ANULIR (sidebar khusus) ======
+
+    function refreshAnulirData() {
+      const btn = document.getElementById('btn-refresh-anulir');
+      const originalHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1"></i> Memuat...';
+
+      apiGet('getReplies').then(function(replyRes) {
+        btn.disabled = false;
+        btn.innerHTML = originalHtml;
+        REPLY_DATA = (replyRes && replyRes.success) ? replyRes.data : REPLY_DATA;
+        renderAnulirTable();
+        renderAgentTable();
+      }).catch(function(err) {
+        btn.disabled = false;
+        btn.innerHTML = originalHtml;
+        alert('Gagal memuat ulang data: ' + err.message);
+      });
+    }
+
+    function renderAnulirTable() {
+      const searchTerm = document.getElementById('f-anulir-search') ? document.getElementById('f-anulir-search').value.trim().toLowerCase() : '';
+      let recordIds = Object.keys(REPLY_DATA);
+      if(searchTerm) {
+        recordIds = recordIds.filter(id => String(id).toLowerCase().includes(searchTerm));
+      }
+      let html = '';
+
+      recordIds.forEach(recordId => {
+        const r = REPLY_DATA[recordId];
+        const master = MASTER_DATA.find(d => String(d.recordId) === String(recordId)) || {};
+
+        let statusClass = 'badge-status-pending';
+        if(r.status === 'Approved') statusClass = 'badge-status-approved';
+        if(r.status === 'Declined') statusClass = 'badge-status-declined';
+        const statusLabel = r.status || 'Pending';
+
+        const evidenceHtml = r.evidenceUrl
+          ? `<a href="${r.evidenceUrl}" target="_blank"><img src="${r.evidenceUrl}" style="width:60px;height:60px;object-fit:cover;border-radius:6px;"></a>`
+          : '-';
+
+        let aksiHtml = '-';
+        if(USER_ROLE === 'admin' && statusLabel === 'Pending') {
+          const safeId = String(recordId).replace(/'/g, "\\'");
+          aksiHtml = `
+            <button class="btn btn-sm btn-success" onclick="processAnulir('${safeId}', 'Approved')">Approve</button>
+            <button class="btn btn-sm btn-danger" onclick="processAnulir('${safeId}', 'Declined')">Decline</button>
+          `;
+        } else if(statusLabel !== 'Pending') {
+          aksiHtml = `<span class="small text-muted">Selesai diproses</span>`;
+        } else {
+          aksiHtml = `<span class="small text-muted fst-italic">Menunggu admin</span>`;
+        }
+
+        html += `<tr>
+          <td>${recordId}</td>
+          <td class="fw-bold">${master.agentName || '-'}</td>
+          <td>${master.tl || '-'}</td>
+          <td>${master.spv || '-'}</td>
+          <td style="max-width:220px;">${r.hasilValidasiTL || '-'}</td>
+          <td style="max-width:220px;">${r.tindakLanjut || '-'}</td>
+          <td>${evidenceHtml}</td>
+          <td><span class="${statusClass}">${statusLabel}</span></td>
+          <td>${r.submittedBy || '-'}<br><small class="text-muted">${r.submittedAt || '-'}</small></td>
+          <td>${r.submittedAt || '-'}</td>
+          <td>${r.processedBy ? (r.processedBy + '<br><small class="text-muted">' + (r.processedAt || '') + '</small>') : '-'}</td>
+          <td class="text-nowrap">${aksiHtml}</td>
+        </tr>`;
+      });
+
+      const emptyMsg = searchTerm
+        ? 'Tidak ada Pengajuan Anulir dengan Record ID tersebut.'
+        : 'Belum ada Pengajuan Anulir.';
+      document.getElementById('anulir-table-body').innerHTML = html || `<tr><td colspan="12" class="text-center text-muted">${emptyMsg}</td></tr>`;
+    }
+
+    function processAnulir(recordId, status) {
+      const label = status === 'Approved' ? 'menyetujui (Approve)' : 'menolak (Decline)';
+      if(!confirm(`Yakin ingin ${label} Pengajuan Anulir Record ID ${recordId}?`)) return;
+
+      apiPost('updateReplyStatus', { recordId: recordId, status: status, processedBy: USER_ROLE }).then(function(res) {
+        if(res && res.success) {
+          REPLY_DATA[recordId].status = res.status;
+          REPLY_DATA[recordId].processedBy = USER_ROLE;
+          REPLY_DATA[recordId].processedAt = res.processedAt;
+          renderAnulirTable();
+          renderAgentTable();
+          alert(`Pengajuan Anulir berhasil di-${status === 'Approved' ? 'Approve' : 'Decline'}.`);
+        } else {
+          alert('Gagal memproses: ' + (res && res.message ? res.message : 'Terjadi kesalahan.'));
+        }
+      }).catch(function(err) {
+        alert('Gagal memproses: ' + err.message);
+      });
+    }
+
+    // TL (role view) menyetujui hasil QA apa adanya, tanpa mengisi form Pengajuan Anulir.
+    // Mengunci record itu -- setelah ini, tombol Approve & Pengajuan Anulir hilang untuk record tsb.
+    function approveByTLAction(recordId) {
+      if(!confirm('Yakin ingin menyetujui hasil QA Record ID ' + recordId + ' apa adanya?\n\nSetelah disetujui, Anda TIDAK BISA lagi mengajukan Anulir untuk record ini.')) return;
+
+      apiPost('approveByTL', { recordId: recordId, submittedBy: USER_ROLE }).then(function(res) {
+        if(res && res.success) {
+          const waktu = new Date().toLocaleString('id-ID');
+          REPLY_DATA[recordId] = {
+            hasilValidasiTL: '(Disetujui langsung oleh TL - tanpa Pengajuan Anulir)',
+            tindakLanjut: '-',
+            evidenceUrl: '',
+            submittedBy: USER_ROLE,
+            submittedAt: waktu,
+            status: 'Approved',
+            processedBy: USER_ROLE,
+            processedAt: waktu
+          };
+          renderAgentTable();
+          renderAnulirTable();
+          alert('Berhasil disetujui.');
+        } else {
+          alert('Gagal: ' + (res && res.message ? res.message : 'Terjadi kesalahan.'));
+        }
+      }).catch(function(err) {
+        alert('Gagal: ' + err.message);
+      });
+    }
+  </script>
+</body>
+</html>
